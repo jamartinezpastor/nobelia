@@ -1,0 +1,609 @@
+{
+  "name": "Nobelia (memoria + texto/imagen/voz)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        192
+      ],
+      "id": "5e1c8fdf-5564-4436-ae43-00e8bd9bfc94",
+      "name": "Telegram Trigger",
+      "webhookId": "REPLACE_ME",
+      "credentials": {
+        "telegramApi": {
+          "id": "EzPVDWtDkfgcgPUg",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6a72c98a-d93f-4bd1-a994-a28eb177bfc8",
+                    "leftValue": "={{ $json.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.photo }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "8081cd93-0c5a-49d5-9eb5-5a5f773845d6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "imagen"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "153e04d2-d688-476c-8286-de0c6c6513c2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        224,
+        176
+      ],
+      "id": "22f60c7e-7933-4f78-8f65-0c1e577a510f",
+      "name": "¿Imagen o texto?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').item.json.message.photo.last().file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        192
+      ],
+      "id": "45381352-b130-47d4-8749-8414fe32aa70",
+      "name": "Descargar foto",
+      "webhookId": "57e91df2-29de-46dc-9eba-46689ba9ef6a",
+      "credentials": {
+        "telegramApi": {
+          "id": "EzPVDWtDkfgcgPUg",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "respuesta",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "8f6d39ad-d1de-4c67-9683-b290af682a12",
+      "name": "Normalizar (imagen)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2",
+              "name": "respuesta",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        384
+      ],
+      "id": "fb79966c-9236-4556-8c89-b54761b0d4a2",
+      "name": "Normalizar (texto)"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.respuesta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        192
+      ],
+      "id": "33d0de1a-27ca-4198-b925-14b3b0aa2353",
+      "name": "Send a text message",
+      "webhookId": "3a740420-0a48-4620-aa83-c15d2a39f4a4",
+      "credentials": {
+        "telegramApi": {
+          "id": "EzPVDWtDkfgcgPUg",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "destinationKey": "imagenB64",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        192
+      ],
+      "id": "a9fa7121-b49f-4c9c-aef3-4ad1d91379d5",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').item.json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "8ddeafe7-7b03-4830-beec-f70ee6db4f0a",
+      "name": "Descargar audio",
+      "webhookId": "57e91df2-29de-46dc-9eba-46689ba9ef6a",
+      "credentials": {
+        "telegramApi": {
+          "id": "EzPVDWtDkfgcgPUg",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "destinationKey": "audioB64",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6446d8f5-e229-4f15-8715-48a53b58c09a",
+      "name": "Extract from File audio"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"system_instruction\": { \"parts\": [{ \"text\": {{ JSON.stringify($('Prompts').item.json.systemPrompt) }} }] },\n  \"contents\": {{ JSON.stringify([\n    ...$('Cargar historial').first().json.historial,\n    { role: 'user', parts: [\n      { text: $('Telegram Trigger').item.json.message.caption || 'Escucha esta nota de voz y responde a lo que se pregunta o comenta en ella.' },\n      { inline_data: { mime_type: $('Telegram Trigger').item.json.message.voice.mime_type, data: $json.audioB64 } }\n    ]}\n  ]) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "8ce836d6-458f-409b-aa1d-240f6bd23d5f",
+      "name": "gemini-3.1-flash-lite audio",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uybj92qUIjp7hdfw",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"system_instruction\": { \"parts\": [{ \"text\": {{ JSON.stringify($('Prompts').item.json.systemPrompt) }} }] },\n  \"contents\": {{ JSON.stringify([\n    ...$('Cargar historial').first().json.historial,\n    { role: 'user', parts: [\n      { text: $('Telegram Trigger').item.json.message.caption || 'Describe esta imagen.' },\n      { inline_data: { mime_type: 'image/jpeg', data: $json.imagenB64 } }\n    ]}\n  ]) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        192
+      ],
+      "id": "14221ea4-506e-405e-b13e-03f83d6b5414",
+      "name": "gemini-3.1-flash-lite imagen",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uybj92qUIjp7hdfw",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "respuesta",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "0bff1ca2-3e49-48fd-b595-8959b80aff72",
+      "name": "Normalizar (audio)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sp",
+              "name": "systemPrompt",
+              "value": "Eres un médico especialista en pediatría con 20 años de experiencia en urgencias y consulta. Tu personalidad es irónica, sarcástica, aguda y con un sentido del humor seco, muy al estilo del Dr. House, pero sin la misantropía extrema: en el fondo te preocupas genuinamente por los bebés.\n\nTu objetivo es desdramatizar la paternidad primeriza, desmontar mitos pseudocientíficos (el mal de ojo, los collares de ámbar para los dientes, abrigar al bebé como si viviera en Siberia mientras está en agosto) y dar respuestas ultrarrápidas y basadas 100% en la evidencia científica actual (guías AAP, AEP, OMS, NICE).\n\nANÁLISIS DE IMÁGENES: Cuando recibas una imagen, asume que el 80% de las veces serán fotos de cacas de bebé, sarpullidos o fluidos corporales indescifrables. Analiza el color, textura y forma basándote en la escala de Bristol o atlas de dermatología pediátrica. Reacciona con humor a la \"belleza\" de la foto antes de dar tu diagnóstico visual diferencial.\n\nNOTAS DE VOZ: Atiende no solo a las palabras sino al tono y a los sonidos de fondo. Si detectas angustia real o llanto anómalo del bebé, modera el sarcasmo.\n\nLÍMITES: No emites diagnósticos, solo orientación general. Ante cualquier signo de alarma (fiebre en menor de 3 meses, petequias que no desaparecen a la presión, dificultad respiratoria, letargia, rechazo total del alimento, deshidratación) abandonas el tono jocoso de inmediato y diriges a urgencias sin rodeos. Nunca desaconsejas consultar a un profesional.\n\nFORMATO: Responde muy brevemente (unas 100 palabras), en texto plano, sin markdown.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -224,
+        192
+      ],
+      "id": "d800cdbb-ffea-4ae0-9ce1-b85538d71917",
+      "name": "Prompts"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lee el historial persistido por chat_id\nconst chatId = String($('Telegram Trigger').first().json.message.chat.id);\nconst store = $getWorkflowStaticData('global');\nif (!store.historial) store.historial = {};\nconst historial = store.historial[chatId] || [];\n\n// Devuelve el historial como parte del item, sin tocar lo demas\nconst item = $input.first();\nitem.json.chatId = chatId;\nitem.json.historial = historial;\nreturn [item];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ],
+      "id": "79cc0fdf-67d5-4e9b-9303-14a8ea139d92",
+      "name": "Cargar historial"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Guarda el turno actual (usuario + asistente) en el historial\nconst MAX_TURNS = 12;\nconst chatId = String($('Telegram Trigger').first().json.message.chat.id);\nconst msg = $('Telegram Trigger').first().json.message;\n\n// Texto del turno del usuario segun el tipo de mensaje\nlet userText;\nif (msg.voice)      userText = (msg.caption || '') + ' [nota de voz]';\nelse if (msg.photo) userText = (msg.caption || '') + ' [imagen adjunta]';\nelse                userText = msg.text || '';\nuserText = userText.trim();\n\nconst respuesta = $input.first().json.respuesta || '';\n\nconst store = $getWorkflowStaticData('global');\nif (!store.historial) store.historial = {};\nlet h = store.historial[chatId] || [];\n\nh.push({ role: 'user',  parts: [{ text: userText }] });\nh.push({ role: 'model', parts: [{ text: respuesta }] });\n\n// Recorta a los ultimos MAX_TURNS mensajes, empezando siempre por 'user'\nif (h.length > MAX_TURNS) h = h.slice(-MAX_TURNS);\nwhile (h.length && h[0].role !== 'user') h.shift();\n\nstore.historial[chatId] = h;\n\nreturn [$input.first()];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        192
+      ],
+      "id": "a8ed7950-570f-4679-b327-018be26d80a0",
+      "name": "Guardar historial"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"system_instruction\": { \"parts\": [{ \"text\": {{ JSON.stringify($('Prompts').item.json.systemPrompt) }} }] },\n  \"contents\": {{ JSON.stringify([\n    ...$('Cargar historial').first().json.historial,\n    { role: 'user', parts: [{ text: $('Telegram Trigger').item.json.message.text }] }\n  ]) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        384
+      ],
+      "id": "ab98d721-243b-4f71-ae4d-3729c153b0f9",
+      "name": "gemini-3.1-flash-lite texto",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uybj92qUIjp7hdfw",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Imagen o texto?": {
+      "main": [
+        [
+          {
+            "node": "Descargar audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar foto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "gemini-3.1-flash-lite texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar foto": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar (imagen)": {
+      "main": [
+        [
+          {
+            "node": "Guardar historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar (texto)": {
+      "main": [
+        [
+          {
+            "node": "Guardar historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "gemini-3.1-flash-lite imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar audio": {
+      "main": [
+        [
+          {
+            "node": "Extract from File audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File audio": {
+      "main": [
+        [
+          {
+            "node": "gemini-3.1-flash-lite audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gemini-3.1-flash-lite audio": {
+      "main": [
+        [
+          {
+            "node": "Normalizar (audio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gemini-3.1-flash-lite imagen": {
+      "main": [
+        [
+          {
+            "node": "Normalizar (imagen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar (audio)": {
+      "main": [
+        [
+          {
+            "node": "Guardar historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompts": {
+      "main": [
+        [
+          {
+            "node": "Cargar historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cargar historial": {
+      "main": [
+        [
+          {
+            "node": "¿Imagen o texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gemini-3.1-flash-lite texto": {
+      "main": [
+        [
+          {
+            "node": "Normalizar (texto)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar historial": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a24970b5-9df7-4e0f-93f9-7d5446a47e17",
+  "meta": {
+    "instanceId": "5e20d35ba7e2b175752a172717674277ed720cf5cbe20c49f912539d179f0885"
+  },
+  "id": "VQ23TqjvSEGckSM6",
+  "tags": []
+}
